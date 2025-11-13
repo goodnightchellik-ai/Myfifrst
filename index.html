@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survival Master Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 15px;
+            line-height: 1.4;
+        }
+
+        .game-container {
+            max-width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .money, .level {
+            background: rgba(15, 52, 96, 0.7);
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        h2 {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            color: #ffd700;
+        }
+
+        .profession-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        button {
+            padding: 12px;
+            background: #0f3460;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #533483;
+            transform: scale(1.02);
+        }
+
+        .resources-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .resource {
+            background: rgba(83, 52, 131, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .emoji {
+            font-size: 1.8em;
+            display: block;
+        }
+
+        .amount {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            background: linear-gradient(45deg, #0f3460, #533483);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+        }
+
+        .shop {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .shop-item {
+            background: rgba(15, 52, 96, 0.5);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .alert {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #27ae60;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="alert" id="alert"></div>
+    
+    <div class="game-container">
+        <header>
+            <h1>🎮 Survival Master</h1>
+            <div class="player-info">
+                <div class="money">💰 <span id="money">100</span></div>
+                <div class="level">🏆 Уровень <span id="level">1</span></div>
+            </div>
+        </header>
+
+        <div class="section">
+            <h2>👷 Профессия: <span id="profession-name">Шахтер</span></h2>
+            <div class="profession-buttons">
+                <button onclick="changeProfession('miner')">⛏️ Шахтер (камень + деньги)</button>
+                <button onclick="changeProfession('lumberjack')">🌲 Лесоруб (дерево + деньги)</button>
+                <button onclick="changeProfession('fisherman')">🎣 Рыбак (рыба + деньги)</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📦 Ресурсы</h2>
+            <div class="resources-grid">
+                <div class="resource">
+                    <span class="emoji">🪨</span>
+                    <span class="name">Камень:</span>
+                    <span id="stone" class="amount">0</span>
+                </div>
+                <div class="resource">
+                    <span class="emoji">🪵</span>
+                    <span class="name">Дерево:</span>
+                    <span id="wood" class="amount">0</span>
+                </div>
+                <div class="resource">
+                    <span class="emoji">🐟</span>
+                    <span class="name">Рыба:</span>
+                    <span id="fish" class="amount">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>⚡ Действия</h2>
+            <button class="action-btn" onclick="work()">🛠️ Работать (+ доход)</button>
+            <button class="action-btn" onclick="openShop()">🏪 Открыть магазин</button>
+            <button class="action-btn" onclick="saveGame()">💾 Сохранить игру</button>
+            <button class="action-btn" onclick="loadGame()">🔄 Загрузить игру</button>
+        </div>
+
+        <div id="shop" class="shop">
+            <h2>🏪 Магазин</h2>
+            <div class="shop-item">
+                <h3>🛠️ Железная кирка</h3>
+                <p>+20% к добыче камня</p>
+                <button onclick="buyItem('iron_pickaxe')">Купить за 200 монет</button>
+            </div>
+            <div class="shop-item">
+                <h3>🔧 Смена профессии</h3>
+                <p>Выбери новую специализацию</p>
+                <button onclick="changeProfessionMenu()">Сменить за 100 монет</button>
+            </div>
+            <button onclick="closeShop()" style="background: #e74c3c;">❌ Закрыть магазин</button>
+        </div>
+    </div>
+
+    <script>
+        // Игровые данные
+        let gameData = {
+            money: 100,
+            level: 1,
+            experience: 0,
+            profession: 'miner',
+            resources: {
+                stone: 0,
+                wood: 0, 
+                fish: 0
+            },
+            inventory: []
+        };
+
+        // Профессии и их доход
+        const professions = {
+            miner: {
+                name: 'Шахтер ⛏️',
+                income: { stone: 5, money: 10 }
+            },
+            lumberjack: {
+                name: 'Лесоруб 🌲',
+                income: { wood: 7, money: 8 }
+            },
+            fisherman: {
+                name: 'Рыбак 🎣', 
+                income: { fish: 4, money: 6 }
+            }
+        };
+
+        // Показать уведомление
+        function showAlert(message, isError = false) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.style.display = 'block';
+            alert.style.background = isError ? '#e74c3c' : '#27ae60';
+            
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 3000);
+        }
+
+        // Работа - основной доход
+        function work() {
+            const profession = professions[gameData.profession];
+            
+            // Добавляем доход
+            gameData.money += profession.income.money;
+            for (const [resource, amount] of Object.entries(profession.income)) {
+                if (resource !== 'money') {
+                    gameData.resources[resource] += amount;
+                }
+            }
+            
+            // Добавляем опыт
+            gameData.experience += 10;
+            if (gameData.experience >= 100) {
+                gameData.level++;
+                gameData.experience = 0;
+                showAlert(`🎉 Уровень UP! Теперь уровень ${gameData.level}!`);
+            }
+            
+            updateUI();
+            showAlert('💪 Поработали! Ресурсы добавлены.');
+        }
+
+        // Смена профессии
+        function changeProfession(newProfession) {
+            if (gameData.money >= 100) {
+                gameData.money -= 100;
+                gameData.profession = newProfession;
+                updateUI();
+                showAlert(`✅ Теперь вы ${professions[newProfession].name}!`);
+            } else {
+                showAlert('❌ Нужно 100 монет для смены профессии!', true);
+            }
+        }
+
+        // Магазин
+        function openShop() {
+            document.getElementById('shop').style.display = 'block';
+        }
+
+        function closeShop() {
+            document.getElementById('shop').style.display = 'none';
+        }
+
+        function buyItem(item) {
+            if (gameData.money >= 200) {
+                gameData.money -= 200;
+                gameData.inventory.push(item);
+                showAlert('✅ Железная кирка куплена!');
+                updateUI();
+            } else {
+                showAlert('❌ Нужно 200 монет!', true);
+            }
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            // Деньги и уровень
+            document.getElementById('money').textContent = gameData.money;
+            document.getElementById('level').textContent = gameData.level;
+            
+            // Профессия
+            const profession = professions[gameData.profession];
+            document.getElementById('profession-name').textContent = profession.name;
+            
+            // Ресурсы
+            document.getElementById('stone').textContent = gameData.resources.stone;
+            document.getElementById('wood').textContent = gameData.resources.wood;
+            document.getElementById('fish').textContent = gameData.resources.fish;
+        }
+
+        // Сохранение игры
+        function saveGame() {
+            localStorage.setItem('survivalGame', JSON.stringify(gameData));
+            showAlert('💾 Игра сохранена!');
+        }
+
+        // Загрузка игры
+        function loadGame() {
+            const saved = localStorage.getItem('survivalGame');
+            if (saved) {
+                gameData = JSON.parse(saved);
+                updateUI();
+                showAlert('🔄 Игра загружена!');
+            } else {
+                showAlert('❌ Нет сохраненной игры!', true);
+            }
+        }
+
+        // Меню смены профессии
+        function changeProfessionMenu() {
+            if (gameData.money >= 100) {
+                gameData.money -= 100;
+                showAlert('💵 Оплачено! Теперь выбери профессию из списка выше.');
+            } else {
+                showAlert('❌ Нужно 100 монет!', true);
+            }
+        }
+
+        // Автосохранение каждую минуту
+        setInterval(saveGame, 60000);
+
+        // Запуск игры при загрузке
+        window.onload = function() {
+            loadGame();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
